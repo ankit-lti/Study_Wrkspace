@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EPD Agent - Partner Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .section {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.8em;
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tbody tr {
+            transition: background-color 0.2s;
+        }
+
+        tbody tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 1.2em;
+            background: #f9f9f9;
+            border-radius: 8px;
+            border: 2px dashed #ddd;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #c33;
+            margin: 10px 0;
+        }
+
+        .partner-name-header {
+            font-size: 1.4em;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f0f4ff;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .json-value {
+            font-family: 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>EPD Agent Dashboard</h1>
+            <p>Partner Profile & Materials Management</p>
+        </div>
+
+        <!-- Section 1: Partner Profile -->
+        <div class="section">
+            <h2 class="section-title">Partner Profile</h2>
+            <div id="partner-profile-container">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading partner profile data...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Materials -->
+        <div class="section">
+            <h2 class="section-title">Materials Section</h2>
+            <div id="materials-container">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading materials data...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Package Instruction -->
+        <div class="section">
+            <h2 class="section-title">Package Instruction</h2>
+            <div id="package-instruction-container">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading package instruction data...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 4: Delivery Instruction -->
+        <div class="section">
+            <h2 class="section-title">Delivery Instruction</h2>
+            <div id="delivery-instruction-container">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading delivery instruction data...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Helper function to format values for display
+        function formatValue(value) {
+            if (value === null || value === undefined) {
+                return '<span style="color: #999;">null</span>';
+            }
+            if (typeof value === 'object') {
+                return '<span class="json-value">' + JSON.stringify(value, null, 2) + '</span>';
+            }
+            return String(value);
+        }
+
+        // Helper function to create table from data with optional column order
+        function createTable(data, columnOrder = null) {
+            if (!data || (Array.isArray(data) && data.length === 0)) {
+                return '<div class="no-data">No data in DB</div>';
+            }
+
+            // Handle single object
+            if (!Array.isArray(data)) {
+                data = [data];
+            }
+
+            // Get all unique keys from all objects
+            const allKeys = new Set();
+            data.forEach(obj => {
+                Object.keys(obj).forEach(key => {
+                    if (key !== '_id') {
+                        allKeys.add(key);
+                    }
+                });
+            });
+
+            let keys;
+            if (columnOrder && Array.isArray(columnOrder)) {
+                // Use specified column order, then add any remaining keys
+                const orderedKeys = columnOrder.filter(key => allKeys.has(key));
+                const remainingKeys = Array.from(allKeys).filter(key => !columnOrder.includes(key));
+                keys = [...orderedKeys, ...remainingKeys];
+            } else {
+                keys = Array.from(allKeys);
+            }
+
+            if (keys.length === 0) {
+                return '<div class="no-data">No data in DB</div>';
+            }
+
+            let html = '<div class="table-container"><table><thead><tr>';
+            
+            keys.forEach(key => {
+                html += `<th>${key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</th>`;
+            });
+            
+            html += '</tr></thead><tbody>';
+
+            data.forEach(obj => {
+                html += '<tr>';
+                keys.forEach(key => {
+                    html += `<td>${formatValue(obj[key])}</td>`;
+                });
+                html += '</tr>';
+            });
+
+            html += '</tbody></table></div>';
+            return html;
+        }
+
+        // Fetch partner profile data
+        async function loadPartnerProfile() {
+            const container = document.getElementById('partner-profile-container');
+            try {
+                const response = await fetch('/api/partner-profile');
+                const result = await response.json();
+
+                if (result.error) {
+                    container.innerHTML = `<div class="error">Error: ${result.error}</div>`;
+                    return;
+                }
+
+                if (!result.exists || !result.data) {
+                    container.innerHTML = '<div class="no-data">No data in DB</div>';
+                    return;
+                }
+
+                // Show partner name header
+                const partnerName = result.partner_name || 'N/A';
+                
+                // Get all keys from the data (case-insensitive matching)
+                const allKeys = new Set();
+                Object.keys(result.data).forEach(key => {
+                    if (key !== '_id') {
+                        allKeys.add(key);
+                    }
+                });
+
+                // Define preferred column order (case-insensitive)
+                const preferredOrder = ['Profile Name', 'Platform', 'Language', 'Channel', 'Active', 'Entity Type', 'Region', 'Priority'];
+                
+                // Find matching keys (case-insensitive)
+                const orderedKeys = [];
+                const keyMap = new Map(Array.from(allKeys).map(k => [k.toLowerCase(), k]));
+                
+                preferredOrder.forEach(prefKey => {
+                    const lowerKey = prefKey.toLowerCase();
+                    if (keyMap.has(lowerKey)) {
+                        orderedKeys.push(keyMap.get(lowerKey));
+                        keyMap.delete(lowerKey);
+                    }
+                });
+                
+                // Add remaining keys
+                const remainingKeys = Array.from(keyMap.values());
+                const columnOrder = [...orderedKeys, ...remainingKeys];
+                
+                let html = `<div class="partner-name-header">Partner Name : ${partnerName}</div>`;
+                html += createTable(result.data, columnOrder);
+                container.innerHTML = html;
+            } catch (error) {
+                container.innerHTML = `<div class="error">Error loading partner profile: ${error.message}</div>`;
+            }
+        }
+
+        // Fetch materials data with reversed column order
+        async function loadMaterials() {
+            const container = document.getElementById('materials-container');
+            try {
+                const response = await fetch('/api/materials');
+                const result = await response.json();
+
+                if (result.error) {
+                    container.innerHTML = `<div class="error">Error: ${result.error}</div>`;
+                    return;
+                }
+
+                if (!result.exists || !result.data || result.data.length === 0) {
+                    container.innerHTML = '<div class="no-data">No data in DB</div>';
+                    return;
+                }
+
+                // Get all keys from the data (case-insensitive matching)
+                const allKeys = new Set();
+                result.data.forEach(obj => {
+                    Object.keys(obj).forEach(key => {
+                        if (key !== '_id') {
+                            allKeys.add(key);
+                        }
+                    });
+                });
+
+                // Define preferred column order (case-insensitive)
+                const preferredOrder = ['Type', 'Preference Order', 'Optional', 'Name', 'MappingId', 'Fast Track'];
+                
+                // Find matching keys (case-insensitive)
+                const orderedKeys = [];
+                const keyMap = new Map(Array.from(allKeys).map(k => [k.toLowerCase(), k]));
+                
+                preferredOrder.forEach(prefKey => {
+                    const lowerKey = prefKey.toLowerCase();
+                    if (keyMap.has(lowerKey)) {
+                        orderedKeys.push(keyMap.get(lowerKey));
+                        keyMap.delete(lowerKey);
+                    }
+                });
+                
+                // Add remaining keys
+                const remainingKeys = Array.from(keyMap.values());
+                const columnOrder = [...orderedKeys, ...remainingKeys];
+                
+                container.innerHTML = createTable(result.data, columnOrder);
+            } catch (error) {
+                container.innerHTML = `<div class="error">Error loading materials: ${error.message}</div>`;
+            }
+        }
+
+        // Fetch package instruction data
+        async function loadPackageInstruction() {
+            const container = document.getElementById('package-instruction-container');
+            try {
+                const response = await fetch('/api/package-instruction');
+                const result = await response.json();
+
+                if (result.error) {
+                    container.innerHTML = `<div class="error">Error: ${result.error}</div>`;
+                    return;
+                }
+
+                if (!result.exists || !result.data || result.data.length === 0) {
+                    container.innerHTML = '<div class="no-data">No data in DB</div>';
+                    return;
+                }
+
+                container.innerHTML = createTable(result.data);
+            } catch (error) {
+                container.innerHTML = `<div class="error">Error loading package instruction: ${error.message}</div>`;
+            }
+        }
+
+        // Fetch delivery instruction data
+        async function loadDeliveryInstruction() {
+            const container = document.getElementById('delivery-instruction-container');
+            try {
+                const response = await fetch('/api/delivery-instruction');
+                const result = await response.json();
+
+                if (result.error) {
+                    container.innerHTML = `<div class="error">Error: ${result.error}</div>`;
+                    return;
+                }
+
+                if (!result.exists || !result.data || result.data.length === 0) {
+                    container.innerHTML = '<div class="no-data">No data in DB</div>';
+                    return;
+                }
+
+                container.innerHTML = createTable(result.data);
+            } catch (error) {
+                container.innerHTML = `<div class="error">Error loading delivery instruction: ${error.message}</div>`;
+            }
+        }
+
+        // Load all data on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadPartnerProfile();
+            loadMaterials();
+            loadPackageInstruction();
+            loadDeliveryInstruction();
+        });
+    </script>
+</body>
+</html>
